@@ -1,4 +1,4 @@
-"""Bildschirm-Oberfläche: Hilfetext, Fadenkreuz und Pausemenü."""
+"""On-screen interface: help text, crosshair and pause menu."""
 from direct.gui import DirectGuiGlobals as DGG
 from direct.gui.DirectGui import DirectButton, DirectFrame
 from direct.gui.OnscreenText import OnscreenText
@@ -8,8 +8,8 @@ from panda3d.core import TextNode
 def create_hud(base):
     hud = base.aspect2d.attachNewNode("hud")
     OnscreenText(
-        text="WASD: bewegen | Shift: rennen | Leertaste: springen\n"
-             "Maus: umsehen | R: zum Startpunkt | ESC: Pause",
+        text="WASD: move | Shift: run | Space: jump\n"
+             "Mouse: look around | R: back to start | ESC: pause",
         parent=base.a2dTopLeft,
         pos=(0.05, -0.1),
         scale=0.045,
@@ -17,7 +17,7 @@ def create_hud(base):
         fg=(1, 1, 1, 1),
         shadow=(0, 0, 0, 0.8),
     )
-    # Fadenkreuz: dunkler Rand + helle Mitte, auf jedem Hintergrund sichtbar.
+    # Crosshair: dark outline + light centre, visible on any background.
     for color, thick, length in (((0, 0, 0, 0.5), 0.006, 0.034), ((1, 1, 1, 0.9), 0.003, 0.03)):
         DirectFrame(parent=hud, frameColor=color, frameSize=(-length, length, -thick, thick))
         DirectFrame(parent=hud, frameColor=color, frameSize=(-thick, thick, -length, length))
@@ -25,15 +25,15 @@ def create_hud(base):
 
 
 def create_pause_menu(buttons):
-    """buttons: [(Beschriftung, Funktion), ...]"""
+    """buttons: [(label, function), ...]"""
     menu = DirectFrame(frameColor=(0, 0, 0, 0.55), frameSize=(-3, 3, -2, 2))
-    OnscreenText(text="Pause", parent=menu, pos=(0, 0.35), scale=0.12, fg=(1, 1, 1, 1), shadow=(0, 0, 0, 0.8))
+    OnscreenText(text="Paused", parent=menu, pos=(0, 0.35), scale=0.12, fg=(1, 1, 1, 1), shadow=(0, 0, 0, 0.8))
     for i, (label, command) in enumerate(buttons):
         DirectButton(
             parent=menu, text=label, command=command, pos=(0, 0, 0.1 - i * 0.17),
             text_scale=0.065, text_fg=(1, 1, 1, 1), text_pos=(0, -0.022),
             relief=DGG.FLAT, frameSize=(-0.45, 0.45, -0.065, 0.065),
-            # Zustände: normal, gedrückt, Maus darüber, deaktiviert
+            # States: normal, pressed, mouse over, disabled
             frameColor=((0.2, 0.2, 0.22, 0.9), (0.1, 0.1, 0.12, 0.9), (0.35, 0.4, 0.5, 0.95), (0.2, 0.2, 0.2, 0.5)),
         )
     return menu

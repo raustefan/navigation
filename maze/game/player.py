@@ -28,15 +28,20 @@ class Player:
         """mode: FIRST_PERSON or BIRD. marker: player figure, only visible in the bird's-eye view."""
         self.base = base
         self.start, self.start_heading = start, start_heading
-        self.bird = mode == BIRD
         self.marker = marker
-        if marker is not None and not self.bird:
-            marker.hide()
         self.pointer = marker.find("pointer") if marker is not None else None
         self.camera = base.camera
         self.colliders = colliders
         self.leash = None      # (centre, radius): in the test you may only move a little away from the teleport point
         self.pointing = False  # test: point in a direction. In the bird's-eye view the mouse then turns the figure.
+        self.set_mode(mode)
+
+    def set_mode(self, mode):
+        """FIRST_PERSON or BIRD; the figure is only visible from above. Puts the player back to the start."""
+        self.bird = mode == BIRD
+        if self.marker is not None:
+            self.marker.show() if self.bird else self.marker.hide()
+        self.set_pointing(self.pointing)
         self.reset()
 
     def reset(self):

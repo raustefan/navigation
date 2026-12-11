@@ -23,7 +23,8 @@ from panda3d.core import (
     Vec3,
 )
 
-from .config import AMBIENT, HAZE, SKY_HORIZON, SKY_ZENITH, SUN_COLOR, SUN_STRENGTH, TEXTURES, VIEW_DISTANCE
+from .config import (AMBIENT, HAZE, HEAD_LIGHT, LIGHT_COLOR, SKY_HORIZON, SKY_ZENITH, TEXTURES, TOP_LIGHT,
+                     VIEW_DISTANCE)
 
 
 def linear(color):
@@ -34,7 +35,7 @@ def linear(color):
 def setup_lighting(base):
     # Modern shaders (Panda3D's built-in auto shader doesn't run on macOS):
     # per-pixel lighting, haze, tone mapping and 4x anti-aliasing. No shadows.
-    simplepbr.init(enable_shadows=False, enable_fog=True, msaa_samples=4)
+    base.pipeline = simplepbr.init(enable_shadows=False, enable_fog=True, msaa_samples=4)
 
     # Haze in the horizon colour: the ground blends seamlessly into the sky.
     base.setBackgroundColor(*linear(SKY_HORIZON))
@@ -42,17 +43,25 @@ def setup_lighting(base):
     fog.setColor(*linear(SKY_HORIZON))
     fog.setExpDensity(HAZE)
     base.render.setFog(fog)
+    base.fog = fog  # the bird's-eye view switches it off and on again
     create_sky(base)
 
-    # Cool skylight as base brightness plus a warm sun (shading only, no shadows).
+    # No sun: its direction would be a cue for north/south/east/west. Every light here is the same in all
+    # compass directions: a cool skylight, a light from straight above, and a light that moves with the camera
+    # (slightly from above), so walls you look at are brighter than walls running alongside you.
     ambient = AmbientLight("sky")
     ambient.setColor((*linear(AMBIENT), 1))
     base.render.setLight(base.render.attachNewNode(ambient))
-    sun = DirectionalLight("sun")
-    sun.setColor((*(c * SUN_STRENGTH for c in SUN_COLOR), 1))
-    sun_np = base.render.attachNewNode(sun)
-    sun_np.setHpr(40, -60, 0)
-    base.render.setLight(sun_np)
+    top = DirectionalLight("top light")
+    top.setColor((*(c * TOP_LIGHT for c in LIGHT_COLOR), 1))
+    top_np = base.render.attachNewNode(top)
+    top_np.setHpr(0, -90, 0)
+    base.render.setLight(top_np)
+    head = DirectionalLight("head light")
+    head.setColor((*(c * HEAD_LIGHT for c in LIGHT_COLOR), 1))
+    head_np = base.camera.attachNewNode(head)
+    head_np.setHpr(0, -30, 0)
+    base.render.setLight(head_np)
 
 
 def create_sky(base):
@@ -121,6 +130,14 @@ def box_uvs(node, size, meters):
                 p, n = verts.getData3(), normals.getData3()
                 x, y, z = (p[k] * 2 * size[k] / meters for k in range(3))  # box corner lies in 0..1
                 uvs.setData2(*((x, y) if abs(n.z) > 0.5 else (y, z) if abs(n.x) > 0.5 else (x, z)))
+
+
+def unlit(node):
+    """Shows its colour as it is, without light and shade: for things that glow (lamp glass, its light on the ground)."""
+    node.setShaderOff(100)
+    node.setLightOff(100)
+    node.setFogOff(100)
+    return node
 
 
 def cylinder(radius, height, meters, segments=32, start_angle=0.0, top_radius=None):

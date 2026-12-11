@@ -1,14 +1,53 @@
 """Checks the floor plan and walls without opening a window. From the maze/ folder: python -m tests.test_maze"""
+import math
 from types import SimpleNamespace
 
 from panda3d.core import Vec3
 
-from game.config import CELL_SIZE, LAYOUT, PLAYER_RADIUS, WALL_HEIGHT, WALL_THICKNESS
-from game.maze import Maze, bearing, check_layout, compass, load_layout, segment_hits_rect
+from game.config import CELL_SIZE, MODES, PLAYER_RADIUS, ROUTES, TARGETS_PER_POINT, TEST_POINTS, WALL_HEIGHT, WALL_THICKNESS
+from game.maze import Maze, bearing, check_layout, check_routes, compass, load_layout, segment_hits_rect
 from game.player import Player
 
-# The real floor plan is valid (closed border, one start, everything reachable).
-maze = Maze(load_layout(LAYOUT))
+# The three routes are valid floor plans (closed border, one start, everything reachable) and differ only in
+# inner walls: start, landmarks (facing the same way) and test points stay where they are.
+grids = [load_layout(path) for path in ROUTES.values()]
+check_routes(grids)
+assert len({tuple(g) for g in grids}) == 3, "the routes must differ"
+mazes = [Maze(g) for g in grids]
+maze = mazes[0]
+for other in mazes[1:]:
+    assert other.landmarks() == maze.landmarks() and other.test_points() == maze.test_points()
+    assert other.start() == maze.start()
+moved = [list(row) for row in grids[1]]
+moved[1][1], moved[3][1] = ".", "T"  # tree moved one cell down -> must be refused
+try:
+    check_routes([grids[0], ["".join(row) for row in moved]])
+except ValueError:
+    pass
+else:
+    raise AssertionError("a moved landmark was not detected")
+
+# Every used test point on every route: something to orient by, and enough hidden landmarks to ask.
+for m in mazes:
+    for number, point in m.test_points():
+        if TEST_POINTS is None or number in TEST_POINTS:
+            assert m.near_landmarks(point), number
+            assert len(m.test_targets(number, point, TARGETS_PER_POINT)) == TARGETS_PER_POINT, number
+
+# Trial order: every route in both views once, random per participant, the same for the same ID,
+# never the same route twice in a row.
+import random  # noqa: E402
+
+from game.study import plan_trials  # noqa: E402
+
+orders = set()
+for pid in ("P01", "P02", "P03", "P04", "pilot"):
+    order = plan_trials(random.Random(pid), [1, 2, 3])
+    assert sorted(order) == sorted((m, r) for m in MODES for r in (1, 2, 3))
+    assert order == plan_trials(random.Random(pid), [1, 2, 3])
+    assert all(a[1] != b[1] for a, b in zip(order, order[1:])), order
+    orders.add(tuple(order))
+assert len(orders) > 1, "the order should differ between participants"
 
 # Broken floor plans are detected.
 for bad in (["###", "#S.", "###"],                 # gap in the border
@@ -67,4 +106,23 @@ for axis in (0, 1):
             Player.move_axis(p, axis, sign * 0.1)
         assert abs(p.pos[axis]) < maze.width / 2 - WALL_THICKNESS - PLAYER_RADIUS + 1e-3, p.pos
 
+
+# Test targets: always the same, and never a landmark you can see from the test point.
+for number, point in maze.test_points():
+    targets = maze.test_targets(number, point, 3)
+    assert targets == maze.test_targets(number, point, 3)
+    assert not set(targets) & maze.near_landmarks(point)
+
+# Coloured wall pieces: fixed, one corridor long, inside a wall on every route, spread out.
+pieces = maze.accent_walls(5, 0, grids)
+assert len(pieces) == 5 == len(set(pieces)) and pieces == maze.accent_walls(5, 0, grids)
+for x0, y0, x1, y1 in pieces:
+    assert sorted((round(x1 - x0, 6), round(y1 - y0, 6))) == [WALL_THICKNESS, CELL_SIZE]
+    for m in mazes:
+        assert any(w[0] <= x0 + 1e-6 and w[1] <= y0 + 1e-6 and x1 <= w[2] + 1e-6 and y1 <= w[3] + 1e-6
+                   for w in m.wall_rects)
+centers = [((x0 + x1) / 2, (y0 + y1) / 2) for x0, y0, x1, y1 in pieces]
+assert min(math.dist(a, b) for i, a in enumerate(centers) for b in centers[i + 1:]) > 2 * CELL_SIZE
+
 print("ok")
+

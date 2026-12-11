@@ -1,6 +1,7 @@
 """Reads the floor plan (layout.txt) and turns it into walls, cells, landmarks and test points.
 No Panda3D in here, so it can be tested on its own."""
 import math
+import random
 
 from .config import BIRD_VIEW_RADIUS, CELL_SIZE, EXPLORE_DISTANCE, PLAYER_RADIUS, TEST_MOVE_RADIUS, WALL_THICKNESS
 
@@ -51,6 +52,24 @@ def check_layout(grid):
     unreachable = [(r, c) for r, row in enumerate(grid) for c, ch in enumerate(row) if ch != WALL and (r, c) not in seen]
     if unreachable:
         raise ValueError(f"Unreachable corridors (row, column): {unreachable}")
+
+
+def check_routes(grids):
+    """The routes may only differ in inner walls: same size, border, start, landmarks and test points,
+    and every landmark keeps the same open sides (so it faces the same way on every route)."""
+    first = grids[0]
+    marks = START + "".join(LANDMARKS) + TEST_POINTS
+    for n, grid in enumerate(grids[1:], start=2):
+        if len(grid) != len(first) or len(grid[0]) != len(first[0]):
+            raise ValueError(f"Route {n} has a different size than route 1.")
+        for r, row in enumerate(grid):
+            for c, ch in enumerate(row):
+                if (ch in marks or first[r][c] in marks) and ch != first[r][c]:
+                    raise ValueError(f"Route {n}: start, landmarks and test points must be where they are on "
+                                     f"route 1 (row {r}, column {c}).")
+        a, b = Maze(first).landmarks(), Maze(grid).landmarks()
+        if sorted(a) != sorted(b):
+            raise ValueError(f"Route {n}: a landmark faces another way than on route 1 (its dead end changed).")
 
 
 def segment_hits_rect(p, q, rect, pad=0.0):
@@ -161,6 +180,12 @@ class Maze:
                     todo.append(n)
         return [(cx + i * step, cy + j * step) for i, j in seen]
 
+    def test_targets(self, number, point, count):
+        """The landmarks asked at test point `number`: `count` of those you can't see from there.
+        Drawn with the point number as seed -> the same for every round and every participant."""
+        asked = sorted(kind for kind, _, _ in self.landmarks() if kind not in self.near_landmarks(point))
+        return random.Random(number).sample(asked, min(count, len(asked)))
+
     def near_landmarks(self, point):
         """Landmarks you can see from the teleport point in the test, in either study condition:
         clear line of sight (first person) or inside the view circle (bird's-eye) from anywhere in the reachable area.
@@ -175,6 +200,22 @@ class Maze:
         return near
 
     # ---------- Walls ----------
+
+    def accent_walls(self, count, seed=0, others=()):
+        """`count` wall pieces (one corridor long) for colouring, spread out as far from each other as possible.
+        Only inner walls, so the colour shows on both sides, and only walls that are also there in the grids
+        `others` (the other routes), so the coloured walls are the same on every route.
+        Fixed seed -> the same pieces for every participant. Returns [(x0, y0, x1, y1), ...]."""
+        pieces = [(r, c) for r, row in enumerate(self.grid) for c, ch in enumerate(row)
+                  if ch == WALL and r % 2 != c % 2 and 0 < r < len(self.grid) - 1 and 0 < c < len(row) - 1
+                  and all(grid[r][c] == WALL for grid in others)]
+        random.Random(seed).shuffle(pieces)
+        chosen = pieces[:1]
+        while len(chosen) < min(count, len(pieces)):
+            chosen.append(max((p for p in pieces if p not in chosen),
+                              key=lambda p: min(math.dist(self.center(*p), self.center(*q)) for q in chosen)))
+        return [self.rect(r, c, r, c) for r, c in chosen]
+
 
     def walls(self):
         """Walls as few rectangles as possible: horizontal runs in one piece, single blocks merged vertically."""

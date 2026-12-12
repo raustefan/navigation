@@ -1,6 +1,4 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
-
-# navigation
+# maze-study
 
 First-person environments in [Panda3D](https://www.panda3d.org) for a navigation study.
 

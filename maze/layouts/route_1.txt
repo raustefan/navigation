@@ -1,0 +1,25 @@
+; Floor plan of route 1. Top of the text = north.
+; The three routes (route_1..3.txt) differ only in a few inner walls: border, start, landmarks and
+; test points must stay in the same places (checked at startup and in tests/test_maze.py).
+;   #  wall        .  corridor    S  start (facing direction: START_HEADING in game/config.py)
+;   Landmarks:  F fountain   M statue   T tree   B bench   O obelisk   L street lamp   P flower tub
+;   1-9  test points: where you are teleported to in the test (in random order).
+;        Asked are landmarks you can't see from there (TARGETS_PER_POINT of them).
+;        To check which ones that are:  python maze/export_map.py
+; Odd rows/columns are corridors (CELL_SIZE wide), even ones are walls (WALL_THICKNESS thick),
+; see game/config.py. The border must be closed: no entrance and no exit.
+; No free-standing single wall blocks (# without a neighbouring wall). Landmarks stand in the middle of their spot.
+; Lines starting with ; are ignored.
+#############
+#T#..3....#O#
+#.#.#.###.#.#
+#.#.#.#B#...#
+#.#.#.#.#.F.#
+#.#..S#.#.2.#
+#.###.#.###.#
+#.P...#.4.#.#
+#######.###.#
+#..1....#...#
+#..M..###.###
+#.#.......5L#
+#############

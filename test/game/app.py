@@ -1,4 +1,4 @@
-"""Verbindet Welt, Spieler und Oberfläche und steuert Pause und Spielschleife."""
+"""Wires world, player and interface together; handles pause and the game loop."""
 from direct.showbase.ShowBase import ShowBase
 from panda3d.core import ClockObject, WindowProperties, loadPrcFileData
 
@@ -22,9 +22,9 @@ class OutdoorDemo(ShowBase):
         self.player = Player(self, self.world.colliders)
         self.hud = create_hud(self)
         self.pause_menu = create_pause_menu((
-            ("Weiter", self.toggle_pause),
-            ("Zum Startpunkt", lambda: (self.player.reset(), self.toggle_pause())),
-            ("Beenden", self.userExit),
+            ("Continue", self.toggle_pause),
+            ("Back to start", lambda: (self.player.reset(), self.toggle_pause())),
+            ("Quit", self.userExit),
         ))
 
         self.accept("r", self.player.reset)
@@ -40,12 +40,12 @@ class OutdoorDemo(ShowBase):
         self.paused = paused
         self.pause_menu.show() if paused else self.pause_menu.hide()
         self.hud.hide() if paused else self.hud.show()
-        # Pause: Zeiger frei für das Menü. Spiel: Zeiger versteckt und im Fenster gefangen.
+        # Paused: pointer free for the menu. Playing: pointer hidden and captured in the window.
         props = WindowProperties()
         props.setCursorHidden(not paused)
         props.setMouseMode(WindowProperties.M_absolute if paused else WindowProperties.M_relative)
         self.win.requestProperties(props)
-        self.player.last_mouse = None  # kein Kamerasprung beim Fortsetzen
+        self.player.last_mouse = None  # no camera jump when continuing
 
     def update(self, task):
         if not self.paused:

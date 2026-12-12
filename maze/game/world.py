@@ -3,7 +3,7 @@ import math
 
 from panda3d.core import CardMaker, PNMImage, Texture, TextureStage, TransparencyAttrib, Vec3
 
-from .config import ACCENT_WALL_COLORS, ACCENT_WALL_SEED, ROUTES, WALL_HEIGHT
+from .config import BORDER_COLORS, ROUTES, WALL_HEIGHT
 from .graphics import add_tangents, box_uvs, cylinder, linear, load_texture, unlit
 from .maze import Maze, check_routes, load_layout
 
@@ -56,9 +56,6 @@ class World:
         check_routes(list(grids.values()))
         self.mazes = {n: Maze(grid) for n, grid in grids.items()}
         first = next(iter(self.mazes.values()))
-        # The coloured wall pieces: only walls all routes share, so they are the same on every route.
-        self.accents = first.accent_walls(len(ACCENT_WALL_COLORS), ACCENT_WALL_SEED,
-                                          [m.grid for m in self.mazes.values()])
         self.build(first)
         self.fixed_colliders = list(self.colliders)
         self.walls_node = None
@@ -100,10 +97,13 @@ class World:
             lift = 0.004 if y1 - y0 > x1 - x0 else 0.0
             self.slab((x0, y0, x1, y1), 0.03, 0.0, 0.3 + lift, PLINTH, "stone")
             self.slab((x0, y0, x1, y1), 0.06, WALL_HEIGHT, WALL_HEIGHT + 0.1 + lift, CAP, "smooth")
-        # A few wall pieces in a bright, smooth paint, cap included (so they show in the bird's-eye view too).
-        for (x0, y0, x1, y1), color in zip(self.accents, ACCENT_WALL_COLORS):
-            self.slab((x0, y0, x1, y1), 0.005, 0.0, WALL_HEIGHT, color, "smooth")
-            self.slab((x0, y0, x1, y1), 0.065, WALL_HEIGHT, WALL_HEIGHT + 0.11, color, "smooth")
+        # The outer walls in one bright, smooth paint per side (north blue, ...), cap included, so they show in
+        # the bird's-eye view too. Drawn over the plain border walls (slightly bigger, so the paint wins).
+        for side, rect in self.maze.border().items():
+            color = BORDER_COLORS[side]
+            self.slab(rect, 0.005, 0.0, WALL_HEIGHT, color, "smooth", along=0.005 if side in ("north", "south") else 0)
+            self.slab(rect, 0.065, WALL_HEIGHT, WALL_HEIGHT + 0.11, color, "smooth",
+                      along=0.065 if side in ("north", "south") else 0)
         self.walls_node.flattenStrong()  # many small boxes -> few draw calls
 
     # ---------- Landmarks ----------

@@ -67,15 +67,17 @@ py -m venv .venv
 
 | | |
 |---|---|
-| Routes | Three versions of the maze ([`maze/layouts/route_1.txt`](maze/layouts) … `route_3.txt`). Border, start, landmarks and test points are identical; a few inner walls differ (route 2 and 3 each open 2 walls and close 2 passages of route 1), so the ways between the landmarks change. |
-| Views | **First person**: eye level, look around with the mouse. **Bird's-eye**: straight top-down, north always up; only a circle around the player is visible (radius `BIRD_VIEW_RADIUS`, 5 m), the rest is black. The circle also shows what is behind walls, like a map. W/A/S/D move north/west/south/east; the red marker's arrow shows the walking direction. Walking speed is the same in both. |
+| Routes | Three versions of the maze ([`maze/layouts/route_1.txt`](maze/layouts) … `route_3.txt`). Border, start, landmarks and test points are identical; a few inner walls differ (route 2 shortens the west wall, opens a gap south of the flower tub and closes the passage south of test point 4; route 3 closes the start area to the south and opens passages east of it and below the fountain), so the ways between the landmarks change. |
+| Views | **First person**: eye level, look around with the mouse. **Bird's-eye**: straight top-down, north always up; only a circle around the player is visible (radius `BIRD_VIEW_RADIUS`, 7 m), the rest is black. The circle also shows what is behind walls, like a map. W/A/S/D move north/west/south/east; the red marker's arrow shows the walking direction. Walking speed is the same in both. |
 | Order | The 6 trials are shuffled per participant (seed = participant ID: same ID → same order). The same route never comes twice in a row (`NO_ROUTE_TWICE_IN_A_ROW`), to reduce carry-over from one trial to the next. The order is printed at the start and is in the data. |
 | Trial | Free exploration (learning phase), then the pointing test in that same route and view. |
 
-The walls are plain sandstone brick, except for **5 single wall pieces painted in a bright colour** (red, blue,
-yellow, green, purple; `ACCENT_WALL_COLORS`) as extra orientation cues. They are chosen among the walls all
-three routes share, so they are in the same places on every route and for every participant
-(`ACCENT_WALL_SEED` picks other ones). Their top is painted too, so they also show in the bird's-eye view.
+The corridors are 4.5 m wide (`CELL_SIZE`). Walls only guide the way: every wall is joined to the outer wall
+(no free-standing walls in the open), and apart from the landmark spots there are no dead ends.
+
+The inner walls are plain sandstone brick. The **outer walls are painted one colour per side**: north blue,
+east yellow, south red, west green (`BORDER_COLORS`). They are the same on every route and for every
+participant, and their top is painted too, so they also show in the bird's-eye view.
 
 The floor is plain grass everywhere. There is **no sun and no shadows**, so nothing in the lighting hints at a
 compass direction. Light comes from straight above (every wall equally bright, whichever way it faces) and
@@ -91,13 +93,13 @@ Each of the 6 trials:
 
 1. **Instruction screen**: trial number, view, and pictures of all landmarks (as they look in that view).
 2. **Learning phase (free exploration).** A circle in the top right corner fills up (green) as the participant
-   explores. A corridor cell counts as explored once its centre is within 4 m (`EXPLORE_DISTANCE`) and no wall
+   explores. A corridor cell counts as explored once its centre is within 6 m (`EXPLORE_DISTANCE`) and no wall
    is in between, so looking into a dead end or around a landmark is enough. When the circle is full it turns
    gold and a 5-minute countdown starts (`EXTRA_LEARNING_TIME`, pauses don't count). Then the test starts by
    itself, or earlier if the participant presses Enter.
 3. **Test phase.** Only the test points in `TEST_POINTS` (default 1, 3, 5) are used, in random order. At each,
    the participant is teleported there, facing a random direction, and can walk a few metres
-   (`TEST_MOVE_RADIUS`, 3 m) to find out where they are. Then a **picture** of a landmark appears (bottom
+   (`TEST_MOVE_RADIUS`, 4.5 m) to find out where they are. Then a **picture** of a landmark appears (bottom
    right, no name), and they turn towards it (first person: mouse look; bird's-eye: the mouse turns a pointer
    arrow) and click. Every point asks `TARGETS_PER_POINT` (3) landmarks chosen from those you **can't** see from
    there (by line of sight or inside the bird's-eye circle). Per route they are always the same ones, for both
@@ -165,8 +167,8 @@ Odd rows/columns are corridors, even ones are walls. Move a landmark or test poi
 character; it sits in the middle of that spot. Landmarks are lower than the walls, so you only see them
 from the same corridor. In a dead end the bench automatically faces the open side.
 When the game starts it checks every plan and stops with a message if the border has a gap, there isn't
-exactly one `S`, a corridor can't be reached, a landmark or test point appears twice, or a single wall
-block stands on its own. It also checks that the three routes have the start, landmarks and test points in the
+exactly one `S`, a corridor can't be reached, a landmark or test point appears twice, or a wall
+stands on its own (every inner wall must be joined to the border). It also checks that the three routes have the start, landmarks and test points in the
 same places, and that every landmark faces the same way on every route. So if you move one, move it in all three files.
 
 To get maps of the routes from above as PNGs for the experimenter, run `python maze/export_map.py`.
@@ -177,7 +179,7 @@ there. Run it again after changing a floor plan.
 
 Corridor width, wall thickness and height, start direction, the bird's-eye view radius, how much must be
 explored, the extra exploring time, the movement radius in the test, random order on/off, the route-order rule,
-test points, landmarks per point, the coloured wall pieces, the lighting, and whether jumping is allowed are in
+test points, landmarks per point, the colours of the outer walls, the lighting, and whether jumping is allowed are in
 [`maze/game/config.py`](maze/game/config.py).
 
 ## Tests

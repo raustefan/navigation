@@ -34,6 +34,19 @@ def check_layout(grid):
             if grid[r][c] == WALL and WALL not in grid[r - 1][c] + grid[r + 1][c] + grid[r][c - 1] + grid[r][c + 1]]
     if lone:
         raise ValueError(f"Free-standing single wall blocks (row, column), please remove: {lone}")
+    # Every inner wall must be joined to the border: walls only guide the way, no free-standing walls in the open.
+    todo = [(r, c) for r in range(len(grid)) for c in range(len(grid[0]))
+            if grid[r][c] == WALL and (r in (0, len(grid) - 1) or c in (0, len(grid[0]) - 1))]
+    attached = set(todo)
+    while todo:
+        r, c = todo.pop()
+        for n in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
+            if 0 <= n[0] < len(grid) and 0 <= n[1] < len(grid[0]) and grid[n[0]][n[1]] == WALL and n not in attached:
+                attached.add(n)
+                todo.append(n)
+    loose = [(r, c) for r, row in enumerate(grid) for c, ch in enumerate(row) if ch == WALL and (r, c) not in attached]
+    if loose:
+        raise ValueError(f"Free-standing walls not joined to the border (row, column), please join or remove: {loose}")
     starts = [(r, c) for r, row in enumerate(grid) for c, ch in enumerate(row) if ch == START]
     if len(starts) != 1:
         raise ValueError(f"There must be exactly one start {START}.")
@@ -201,21 +214,12 @@ class Maze:
 
     # ---------- Walls ----------
 
-    def accent_walls(self, count, seed=0, others=()):
-        """`count` wall pieces (one corridor long) for colouring, spread out as far from each other as possible.
-        Only inner walls, so the colour shows on both sides, and only walls that are also there in the grids
-        `others` (the other routes), so the coloured walls are the same on every route.
-        Fixed seed -> the same pieces for every participant. Returns [(x0, y0, x1, y1), ...]."""
-        pieces = [(r, c) for r, row in enumerate(self.grid) for c, ch in enumerate(row)
-                  if ch == WALL and r % 2 != c % 2 and 0 < r < len(self.grid) - 1 and 0 < c < len(row) - 1
-                  and all(grid[r][c] == WALL for grid in others)]
-        random.Random(seed).shuffle(pieces)
-        chosen = pieces[:1]
-        while len(chosen) < min(count, len(pieces)):
-            chosen.append(max((p for p in pieces if p not in chosen),
-                              key=lambda p: min(math.dist(self.center(*p), self.center(*q)) for q in chosen)))
-        return [self.rect(r, c, r, c) for r, c in chosen]
-
+    def border(self):
+        """The four outer walls as rectangles: {"north": (x0, y0, x1, y1), ...}. North and south run the full
+        width (corners included), east and west fit in between."""
+        h, w = len(self.grid), len(self.grid[0])
+        return {"north": self.rect(0, 0, 0, w - 1), "south": self.rect(h - 1, 0, h - 1, w - 1),
+                "west": self.rect(1, 0, h - 2, 0), "east": self.rect(1, w - 1, h - 2, w - 1)}
 
     def walls(self):
         """Walls as few rectangles as possible: horizontal runs in one piece, single blocks merged vertically."""

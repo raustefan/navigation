@@ -113,16 +113,21 @@ for number, point in maze.test_points():
     assert targets == maze.test_targets(number, point, 3)
     assert not set(targets) & maze.near_landmarks(point)
 
-# Coloured wall pieces: fixed, one corridor long, inside a wall on every route, spread out.
-pieces = maze.accent_walls(5, 0, grids)
-assert len(pieces) == 5 == len(set(pieces)) and pieces == maze.accent_walls(5, 0, grids)
-for x0, y0, x1, y1 in pieces:
-    assert sorted((round(x1 - x0, 6), round(y1 - y0, 6))) == [WALL_THICKNESS, CELL_SIZE]
-    for m in mazes:
-        assert any(w[0] <= x0 + 1e-6 and w[1] <= y0 + 1e-6 and x1 <= w[2] + 1e-6 and y1 <= w[3] + 1e-6
-                   for w in m.wall_rects)
-centers = [((x0 + x1) / 2, (y0 + y1) / 2) for x0, y0, x1, y1 in pieces]
-assert min(math.dist(a, b) for i, a in enumerate(centers) for b in centers[i + 1:]) > 2 * CELL_SIZE
+# Outer walls: one coloured piece per side covering the whole border, nothing of it inside the maze.
+sides = maze.border()
+assert set(sides) == {"north", "east", "south", "west"}
+assert abs(sum((x1 - x0) * (y1 - y0) for x0, y0, x1, y1 in sides.values())
+           - (maze.width * maze.depth - (maze.width - 2 * WALL_THICKNESS) * (maze.depth - 2 * WALL_THICKNESS))) < 1e-6
+assert sides["north"][3] == maze.depth / 2 and sides["south"][1] == -maze.depth / 2
+assert sides["east"][2] == maze.width / 2 and sides["west"][0] == -maze.width / 2
+
+# Free-standing walls (not joined to the border) are refused.
+try:
+    check_layout(["#######", "#.....#", "#.#.#.#", "#.###.#", "#S....#", "#######"])
+except ValueError:
+    pass
+else:
+    raise AssertionError("free-standing wall not detected")
 
 print("ok")
 

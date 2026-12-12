@@ -8,18 +8,18 @@
 ;        To check which ones that are:  python maze/export_map.py
 ; Odd rows/columns are corridors (CELL_SIZE wide), even ones are walls (WALL_THICKNESS thick),
 ; see game/config.py. The border must be closed: no entrance and no exit.
-; No free-standing single wall blocks (# without a neighbouring wall). Landmarks stand in the middle of their spot.
+; Walls only guide the way: every wall must be joined to the border (no free-standing walls). Landmarks stand in the middle of their spot.
 ; Lines starting with ; are ignored.
 #############
 #T#..3....#O#
-#.#.#.###.#.#
-#.#.#.#B#...#
-#.#.#.#.#.F.#
-#....S#...2.#
-#.###.#.###.#
-#.P...#.4.#.#
-#######.#####
-#..1....#...#
-#..M.####.###
-#.#.......5L#
+#.#...###.#.#
+#.#...#B#...#
+#.#...#.#.F.#
+#....S#.#.2.#
+#.....#.###.#
+#.P...#.4...#
+#####.#.....#
+#..1..#.....#
+#..M..#######
+#.........5L#
 #############
